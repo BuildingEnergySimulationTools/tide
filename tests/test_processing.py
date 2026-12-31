@@ -286,6 +286,20 @@ class TestCustomTransformers:
         pd.testing.assert_frame_equal(ref, res, rtol=0.01)
         check_feature_names_out(derivator, res)
 
+    def test_pd_time_gradient_missing_column(self):
+        index = pd.date_range("2009", periods=3, freq="10s", tz="UTC")
+        data = pd.DataFrame(
+            {"cpt1__J__room": [0, 10, 40], "cpt2__J__room": np.nan}, index=index
+        )
+        expected = pd.DataFrame(
+            {"cpt1__W__room": [1.0, 2.0, 3.0], "cpt2__W__room": np.nan}, index=index
+        )
+
+        derivator = TimeGradient(new_unit="W")
+        result = derivator.fit_transform(data)
+        pd.testing.assert_frame_equal(result, expected)
+        check_feature_names_out(derivator, result)
+
     def test_pd_time_integral(self):
         test = pd.DataFrame(
             {

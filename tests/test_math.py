@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from tide.math import time_gradient, time_integrate, aggregate_time_series
 from tide.metrics import nmbe
@@ -46,6 +47,30 @@ class TestMath:
         to_test = time_gradient(test)
 
         pd.testing.assert_frame_equal(ref, to_test, rtol=0.01)
+
+    def test_time_gradient_all_nan(self):
+        index = pd.date_range("2009", periods=3, freq="h", tz="UTC")
+        data = pd.Series(np.nan, index=index, name="cpt")
+        pd.testing.assert_frame_equal(time_gradient(data), data.to_frame())
+
+    def test_time_gradient_sparse_columns(self):
+        index = pd.date_range(
+            "2024-03-31 01:00", periods=3, freq="h", tz="Europe/Paris"
+        )
+        data = pd.DataFrame(
+            {
+                "missing": np.nan,
+                "single": [1.0, np.nan, np.nan],
+                "pair": [0, np.nan, 7200],
+            },
+            index=index,
+        )
+        expected = pd.DataFrame(
+            {"missing": np.nan, "single": np.nan, "pair": [1.0, np.nan, 1.0]},
+            index=index,
+        )
+
+        pd.testing.assert_frame_equal(time_gradient(data), expected)
 
     def test_time_integrate(self):
         test = pd.Series(
