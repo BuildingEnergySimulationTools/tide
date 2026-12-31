@@ -43,7 +43,8 @@ def time_gradient(data: pd.DataFrame | pd.Series) -> pd.DataFrame:
     gradient : pandas DataFrame
         A DataFrame containing the gradient of the input time series
         for each column. The index will be a DatetimeIndex
-        and the columns will be the same as the input.
+        and the columns will be the same as the input. Columns with
+        fewer than two non-missing values have an all-NaN gradient.
 
     Raises:
     -------
@@ -67,6 +68,8 @@ def time_gradient(data: pd.DataFrame | pd.Series) -> pd.DataFrame:
     ts_list = []
     for col in data:
         col_ts = data[col].dropna()
+        if len(col_ts) < 2:
+            continue
 
         chrono = col_ts.index - col_ts.index[0]
         chrono_sec = chrono.to_series().dt.total_seconds()
@@ -74,6 +77,10 @@ def time_gradient(data: pd.DataFrame | pd.Series) -> pd.DataFrame:
         ts_list.append(
             pd.Series(np.gradient(col_ts, chrono_sec), index=col_ts.index, name=col)
         )
+
+    if len(ts_list) < len(data.columns):
+        partial = pd.concat(ts_list, axis=1, sort=False) if ts_list else pd.DataFrame()
+        return partial.reindex_like(data)
 
     return pd.concat(ts_list, axis=1)
 
